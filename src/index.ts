@@ -840,7 +840,7 @@ async function checkDueBets() {
 
             try {
                 const channel = await client.channels.fetch(bet.channel_id);
-                if (!channel || !channel.isTextBased()) {
+                if (!channel || !channel.isSendable()) {
                     throw new Error(`Canal ${bet.channel_id} não está disponível.`);
                 }
 
@@ -857,7 +857,12 @@ async function checkDueBets() {
                     WHERE id = $2
                     `,
                     [reminderMessage.id, bet.id],
-                );
+                ).catch(error => {
+                    console.error(
+                        `❌ Erro ao guardar o lembrete da aposta #${bet.id}:`,
+                        error,
+                    );
+                });
 
                 console.log(`⏰ Lembrete enviado para a aposta #${bet.id}.`);
             } catch (error) {
@@ -880,6 +885,10 @@ async function checkDueBets() {
         checkingDueBets = false;
     }
 }
+
+client.on(Events.Error, error => {
+    console.error('❌ Erro não tratado no cliente Discord:', error);
+});
 
 client.once(Events.ClientReady, async readyClient => {
     console.log(`✅ Bot online como ${readyClient.user.tag}`);
